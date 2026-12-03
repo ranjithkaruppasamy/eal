@@ -331,12 +331,84 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
 </dialog>
 <script>
 (() => {
-  if (!globalThis.google?.script?.run) return;
+  const hosted=!!globalThis.google?.script?.run;
+  const pages=location.origin==='https://ranjithkaruppasamy.github.io' && location.pathname.startsWith('/eal/');
+  if (!hosted && !pages) return;
   $('ealLocalNote').hidden=true;
   const dialog=$('ealRequest'), form=$('ealRequestForm'), fields=form.elements;
   const status=$('ealRequestStatus'), submit=$('ealSubmit');
   const booking=$('ealBookingLink');
   let action, mode, body, busy=false;
+
+  let relay;
+  let peer;
+  let pending;
+  const bridgeUrl='https://script.google.com/macros/s/AKfycbw0lIGU91iDmgf_BqEfztPeIk4HDM6TRT4flhDeAHjxOnNLsop_t2oHBXaUApDirp-5/exec?bridge=1';
+
+  function connectRelay() {
+    return new Promise((resolve,reject)=>{
+      if (peer) { resolve(peer); return; }
+      relay=document.createElement('iframe');
+      relay.hidden=true;
+      relay.title='Enterprise AI Learning request service';
+      const timeout=setTimeout(()=>{
+        window.removeEventListener('message',ready);
+        relay.remove();
+        reject(new Error('The EAL request service is unavailable. Please try again.'));
+      },15000);
+      function ready(event) {
+        if (event.data?.type!=='eal:ready' || !validRelayOrigin(event.origin) ||
+            !belongsToRelay(event.source)) return;
+        clearTimeout(timeout);
+        window.removeEventListener('message',ready);
+        peer={source:event.source,origin:event.origin};
+        resolve(peer);
+      }
+      window.addEventListener('message',ready);
+      relay.src=bridgeUrl;
+      document.body.append(relay);
+    });
+  }
+
+  function validRelayOrigin(origin) {
+    return /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(origin);
+  }
+
+  function belongsToRelay(source) {
+    let frame=source;
+    for (let depth=0;frame && depth<5;depth++) {
+      if (frame===relay.contentWindow) return true;
+      if (frame===frame.parent) break;
+      frame=frame.parent;
+    }
+    return false;
+  }
+
+  window.addEventListener('message',event=>{
+    if (!peer || event.source!==peer.source || event.origin!==peer.origin ||
+        event.data?.type!=='eal:result' || event.data.id!==pending?.id) return;
+    const {resolve,reject,timeout}=pending;
+    pending=null;
+    clearTimeout(timeout);
+    if (event.data.error) reject(new Error(event.data.error));
+    else resolve(event.data.value);
+  });
+
+  function submitRequest(request) {
+    if (hosted) {
+      return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve)
+        .withFailureHandler(reject).submitEalRequest(request));
+    }
+    return connectRelay().then(connection=>new Promise((resolve,reject)=>{
+      const id=crypto.randomUUID();
+      const timeout=setTimeout(()=>{
+        pending=null;
+        reject(new Error('The request is taking longer than expected. Check your inbox before retrying an email request.'));
+      },120000);
+      pending={id,resolve,reject,timeout};
+      connection.source.postMessage({type:'eal:submit',id,request},connection.origin);
+    }));
+  }
 
   function blocks(host) {
     const content=[];
@@ -433,7 +505,7 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
       email:fields.email.value,consent:fields.consent.checked,trap:fields.trap.value};
     setBusy(true);
     status.textContent='Processing your request…';
-    google.script.run.withSuccessHandler(complete).withFailureHandler(failed).submitEalRequest(request);
+    submitRequest(request).then(complete,failed);
   };
   for (const id of ['book','download','email']) $(id).onclick=()=>open(id);
 })();
