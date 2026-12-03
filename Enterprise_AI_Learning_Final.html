@@ -321,13 +321,9 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
    <div hidden aria-hidden="true"><input name="trap" tabindex="-1" autocomplete="off"></div>
    <label class="eal-consent"><input name="consent" type="checkbox" required> I agree to store my contact details and learning plan to fulfill this request.</label>
   </div>
-  <div id="ealCodeFields" hidden>
-   <label>Verification code<input name="code" autocomplete="one-time-code" maxlength="72"></label>
-  </div>
   <p id="ealRequestStatus" role="status"></p>
   <div class="eal-buttons">
-   <button class="primary" id="ealSubmit" type="submit">Send verification code</button>
-   <button class="secondary" id="ealResend" type="button" hidden>Resend code</button>
+   <button class="primary" id="ealSubmit" type="submit">Continue</button>
    <button class="secondary" id="ealCancel" type="button">Cancel</button>
   </div>
   <a id="ealBookingLink" target="_blank" rel="noopener noreferrer" hidden>Open strategy call booking</a>
@@ -338,9 +334,9 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
   if (!globalThis.google?.script?.run) return;
   $('ealLocalNote').hidden=true;
   const dialog=$('ealRequest'), form=$('ealRequestForm'), fields=form.elements;
-  const status=$('ealRequestStatus'), submit=$('ealSubmit'), resend=$('ealResend');
+  const status=$('ealRequestStatus'), submit=$('ealSubmit');
   const booking=$('ealBookingLink');
-  let action, mode, body, request, busy=false;
+  let action, mode, body, busy=false;
 
   function blocks(host) {
     const content=[];
@@ -383,14 +379,9 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
     }
     form.reset();
     fields.organization.value=scope.name||'';
-    fields.code.required=false;
-    $('ealContactFields').hidden=false;
-    $('ealCodeFields').hidden=true;
     booking.hidden=true;
     submit.hidden=false;
-    submit.textContent='Send verification code';
-    resend.hidden=true;
-    request=null;
+    submit.textContent=kind==='book'?'Continue to booking':kind==='download'?'Download PDF':'Send learning plan';
     status.textContent='';
     $('ealTitle').textContent=$(kind).textContent;
     $('actionMsg').textContent='';
@@ -400,7 +391,6 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
   function setBusy(value) {
     busy=value;
     submit.disabled=value;
-    resend.disabled=value;
     $('ealCancel').disabled=value;
   }
 
@@ -409,31 +399,13 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
     status.textContent=error?.message||'The request could not be completed. Please try again.';
   }
 
-  function issue() {
-    setBusy(true);
-    status.textContent='Sending verification code…';
-    google.script.run.withFailureHandler(failed).withSuccessHandler(()=>{
-      setBusy(false);
-      $('ealContactFields').hidden=true;
-      $('ealContactFields').querySelectorAll('input').forEach(input=>input.disabled=true);
-      $('ealCodeFields').hidden=false;
-      fields.code.value='';
-      fields.code.required=true;
-      fields.code.focus();
-      submit.textContent='Verify and continue';
-      resend.hidden=false;
-      status.textContent='Check your business inbox. The code expires in 15 minutes.';
-    }).startEalRequest(request);
-  }
-
   function complete(result) {
     setBusy(false);
     if (result.calendar) {
       booking.href=result.calendar;
       booking.hidden=false;
       submit.hidden=true;
-      resend.hidden=true;
-      status.textContent='Email verified. Continue to the booking page.';
+      status.textContent='Continue to the booking page.';
       booking.focus();
       return;
     }
@@ -453,21 +425,15 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
   }
 
   dialog.addEventListener('cancel',event=>{if (busy) event.preventDefault();});
-  dialog.addEventListener('close',()=>{$('ealContactFields').querySelectorAll('input').forEach(input=>input.disabled=false);});
   $('ealCancel').onclick=()=>dialog.close();
-  resend.onclick=issue;
   form.onsubmit=event=>{
     event.preventDefault();
     if (busy || !booking.hidden) return;
-    if ($('ealCodeFields').hidden) {
-      request={action,mode,body,name:fields.name.value,organization:fields.organization.value,
-        email:fields.email.value,consent:fields.consent.checked,trap:fields.trap.value};
-      issue();
-      return;
-    }
+    const request={action,mode,body,name:fields.name.value,organization:fields.organization.value,
+      email:fields.email.value,consent:fields.consent.checked,trap:fields.trap.value};
     setBusy(true);
-    status.textContent='Verifying your request…';
-    google.script.run.withSuccessHandler(complete).withFailureHandler(failed).completeEalRequest(request,fields.code.value.trim());
+    status.textContent='Processing your request…';
+    google.script.run.withSuccessHandler(complete).withFailureHandler(failed).submitEalRequest(request);
   };
   for (const id of ['book','download','email']) $(id).onclick=()=>open(id);
 })();
