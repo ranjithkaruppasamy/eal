@@ -293,6 +293,87 @@ const beforeSummary=renderSummary;renderSummary=function(){beforeSummary();sched
 const scheduleInputs=[start,days,$('trackDay')];const scheduleStates={explore:null,design:null};const initialSchedule=scheduleInputs.map(el=>el.value);const beforeModeGo=go;go=function(page){if((page==='explore'||page==='design')&&page!==activeMode){scheduleStates[activeMode]={values:scheduleInputs.map(el=>el.value),edits:new Map(edits),deliveryEdits:new Map(deliveryEdits),signature,page:pageIndex()};const st=scheduleStates[page];scheduleInputs.forEach((el,i)=>el.value=(st?.values||initialSchedule)[i]);edits=st?new Map(st.edits):new Map();deliveryEdits=st?new Map(st.deliveryEdits||[]):new Map();signature=st?.signature||'';restorePage(st?.page||0);}beforeModeGo(page)};function pageIndex(){return page}function restorePage(n){page=n}
 
 const beforeReport=report;report=function(){if(activeMode==='design'&&!wizardGenerated){$('report').innerHTML='';return;}beforeReport();const q=schedule(),section=document.createElement('section');let limit=Math.min(totalDays,2000);section.innerHTML=`<h2>Program calendar</h2><p><b>Project start:</b> ${E(q.start||'To confirm')} · <b>Calculated end:</b> ${E(q.end||'To confirm')}</p><p>${E(q.msg)}</p><table><thead><tr><th>Date</th><th>Track / cohort</th><th>Modules</th><th>Hours</th><th>Delivery mode</th></tr></thead><tbody>${Array.from({length:limit},(_,i)=>{let r=rowAt(i);return `<tr><td>${r.date}</td><td>${E(r.title)} · ${r.cohort}</td><td>${r.parts.map(E).join('<br>')}</td><td>${r.hours}</td><td>${E(r.delivery)}</td></tr>`}).join('')}</tbody></table>${limit<totalDays?'<p>PDF calendar limited to first 2,000 sessions; full calendar available in the planner.</p>':''}`;const anchor=[...$('report').querySelectorAll('h2')].find(x=>x.textContent==='Next steps');anchor?anchor.before(section):$('report').append(section)};
+window.ealReportContent=()=>{
+  const customized=activeMode==='design';
+  const q=schedule(), summary=totals(), sessionCap=+$('trackDay').value;
+  const displayDate=value=>value ? new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(date(value)) : 'To be agreed';
+  const show=value=>value===undefined||value===null||value===''?'To be agreed':String(value);
+  const delivery=$(customized?'delivery':'exploreDelivery').value;
+  const week=days.selectedOptions[0]?.textContent;
+  const ambitionLevel=customized?+$('ambition').value:({'AI Ready Organization':1,'AI Enabled Workforce':2,'AI Optimized Organization':3,'AI Innovation Enterprise':4,'AI Center of Excellence':5}[scope.path]??NaN);
+  const assignments=[...plan.values()].map(r=>{
+    const c=byId[r.id];
+    return {name:c.name+(r.dept?' · '+r.dept:''),company:'{{EAL_ORGANIZATION}}',scope:r.dept||'Organization-wide',
+      industry:scope.industry,seats:r.n,cap:c.cohort,hours:c.hours,cohorts:Math.ceil(r.n/c.cohort),
+      outcomes:[c.outcome],application:D.industries[scope.industry]?.[c.level],
+      modules:modules(c,r.dept).map(m=>({...m,source:c.name}))};
+  });
+  if(customized) for(const t of tracks.values()){
+    const sources=[...new Set(t.refs.map(r=>r.id))];
+    const level=Math.min(...sources.map(id=>byId[id].level));
+    assignments.push({name:t.role,company:t.company,scope:t.dept||'Organization-wide',industry:t.industry,
+      seats:t.n,cap:t.cap,hours:trackHours(t),cohorts:Math.ceil(t.n/t.cap),
+      outcomes:sources.map(id=>byId[id].outcome),application:D.industries[t.industry]?.[level],
+      modules:t.refs.map(r=>({...mod(r),source:byId[r.id].name}))});
+  }
+  const content=[];
+  const heading=value=>content.push(['heading',value]);
+  const sub=value=>content.push(['subheading',value]);
+  const paragraph=value=>{if(value)content.push(['text',value]);};
+  const table=(headers,rows)=>{if(rows.length)content.push(['table',[headers,...rows.map(row=>row.map(show))]]);};
+  const metric=(labels,values)=>content.push(['metrics',[labels,values.map(show)]]);
+  heading('01 / Executive overview');
+  paragraph('Learning design grounded in the EAL standard course catalogue.');
+  sub('Organization profile');
+  const industries=[...new Set(assignments.map(row=>row.industry).filter(Boolean))].join('; ');
+  table(['Organization','Type','Industry / scope'],[['{{EAL_ORGANIZATION}}',scope.type||'Standalone company',industries||scope.industry]]);
+  if(customized) paragraph($('orgDescription').value.trim());
+  sub('Learning ambition');
+  paragraph(scope.path||'To be agreed');
+  if(Number.isFinite(ambitionLevel)) paragraph(Array.from({length:6},(_,i)=>'L'+i+' '+(i<=ambitionLevel?'Included':'Outside scope')).join('   ·   '));
+  sub('Learning plan summary');
+  metric(['Unique programs','Assignments','Participant seats'],[summary.courses,summary.rows,summary.seats]);
+  metric(['Delivery cohorts','Instructor hours','Learner hours'],[summary.cohorts,summary.hours,summary.learner]);
+  metric(['8-hour day equivalents','Scheduled sessions','Hours / session (max)'],[summary.hours/8,q.n,sessionCap]);
+  sub('Delivery schedule');
+  table(['Preferred start','Calculated end','Training week','Delivery'],[[displayDate(q.start),displayDate(q.end),week,delivery]]);
+  paragraph('Participant seats are enrollments. Scheduled dates use one sequential delivery stream. Public holidays and weekly-session spacing are excluded.');
+
+  heading('02 / Learning allocation');
+  paragraph('Each assignment has its own curriculum and cohort allocation.');
+  table(['Company / audience','Scope','Seats','Max cohort','Cohorts','Hours / learner'],
+    assignments.map(r=>[r.company+' / '+r.name,r.scope,r.seats||'To be agreed',r.cap,r.cohorts||'To be agreed',r.hours]));
+  sub('Learning outcomes');
+  for(const r of assignments){sub(r.name);paragraph(r.outcomes.filter(Boolean).join('; '));}
+
+  assignments.forEach((r,i)=>{
+    heading('03.'+(i+1)+' / Curriculum | '+r.name);
+    paragraph([r.company,r.industry,r.scope].join(' / '));
+    table(['Seats','Max cohort','Cohorts','Hours / session','Hours / learner','Modules'],
+      [[r.seats||'To be agreed',r.cap,r.cohorts||'To be agreed',Math.min(sessionCap,r.hours),r.hours,r.modules.length]]);
+    if(r.application)paragraph('Industry application: '+r.application);
+    table(['# / Source program','Learning module & scope','Hours'],r.modules.map((m,j)=>[(j+1)+' / '+m.source,m.name+' — '+m.detail,m.hours]));
+  });
+
+  heading('04 / Program calendar');
+  paragraph('Sessions are scheduled on the selected training week for up to '+sessionCap+' hours per session. Final sessions may be shorter.');
+  if(totalDays){
+    table(['#','Date','Track / cohort','Modules scheduled','Hours','Delivery'],Array.from({length:Math.min(totalDays,2000)},(_,i)=>{
+      const r=rowAt(i);
+      return [i+1,displayDate(r.date),r.title+' / C'+r.cohort+' / '+r.seats+' seats',r.parts.join('; '),r.hours,r.delivery];
+    }));
+    if(totalDays>2000) paragraph('This report shows the first 2,000 sessions; the planner contains the full calendar.');
+  }else paragraph('Allocate participants to calculate a program calendar.');
+
+  heading('05 / Assessment & next steps');
+  paragraph('Confirm assessment criteria and baselines before delivery.');
+  const chosen=customized?checked('assessments'):assessments.slice(0,4);
+  table(['Assessment','Evidence'],chosen.map(name=>[name,assessmentDetails[assessments.indexOf(name)]||'Confirm evidence with the delivery team.']));
+  if(customized) paragraph($('notes').value.trim());
+  sub('Recommended next steps');
+  paragraph('Confirm participant allocations, approved AI tools, prerequisites, learning objectives, delivery resources and calendar availability. Agree assessment rubrics and governance controls before delivery.');
+  return content;
+};
 picker();renderSummary();
 })();</script><script id="ambition-pathway-selection">(()=>{const field=document.getElementById('ambition'),box=document.getElementById('ambitionChoices');function sync(){box.querySelectorAll('[data-ambition]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ambition===field.value)));}box.addEventListener('click',e=>{const b=e.target.closest('[data-ambition]');if(!b)return;field.value=b.dataset.ambition;field.dispatchEvent(new Event('change',{bubbles:true}));sync();});field.addEventListener('change',sync);sync();})();</script><script id="explore-project-schedule-js">(()=>{const pairs=[['exploreStart','projectStart'],['exploreDays','projectDays'],['exploreHours','trackDay']];const host=$('exploreSeats'),details=$('exploreSeatDetails');let signature='';function sync(){if(activeMode!=='explore')return;for(const [a,b] of pairs)$(a).value=$(b).value;const end=$('projectEnd');$('exploreEnd').textContent=end.dataset.isoDate?end.value:'Not calculated';$('exploreScheduleNote').textContent=$('projectScheduleStatus').textContent;$('exploreScheduleNote').title=$('projectScheduleStatus').title+' Schedule includes only this Explore learning plan.';const entries=[...explorePlan];const next=JSON.stringify(entries.map(([k,r])=>[k,r.n]));details.hidden=!entries.length;if(next!==signature){signature=next;const focus=document.activeElement?.dataset.exploreSeat;if(focus===undefined){host.innerHTML=entries.map(([k,r])=>`<label class="schedule-seats"><span>${E(byId[r.id].name)}${r.dept?' · '+E(r.dept):''}</span><input type="number" min="0" max="1000000" step="1" data-explore-seat="${E(k)}" aria-label="Participants for ${E(byId[r.id].name)}" value="${r.n}"></label>`).join('');if(entries.some(([,r])=>!r.n))details.open=true;}else{for(const el of host.querySelectorAll('[data-explore-seat]'))if(el!==document.activeElement&&plan.has(el.dataset.exploreSeat))el.value=plan.get(el.dataset.exploreSeat).n;}}}for(const [a,b] of pairs){$(a).addEventListener('change',()=>{$(b).value=$(a).value;$(b).dispatchEvent(new Event('change',{bubbles:true}));sync()});$(b).addEventListener('change',sync)}host.addEventListener('input',e=>{const r=plan.get(e.target.dataset.exploreSeat);if(!r)return;r.n=Math.max(0,Math.min(1000000,Math.floor(Number(e.target.value)||0)));renderSummary()});host.addEventListener('change',e=>{const r=plan.get(e.target.dataset.exploreSeat);if(r)e.target.value=r.n});const old=renderSummary;renderSummary=function(){old();sync()};const oldGo=go;go=function(page){oldGo(page);sync()};new MutationObserver(sync).observe($('projectEnd'),{attributes:true,attributeFilter:['data-iso-date'],childList:true,subtree:true,characterData:true});sync()})();</script><script id="explore-cohort-allocation">(()=>{
 const host=$('courses');
@@ -369,7 +450,7 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
   let relay;
   let peer;
   let pending;
-  const bridgeUrl='https://script.google.com/macros/s/AKfycbw0lIGU91iDmgf_BqEfztPeIk4HDM6TRT4flhDeAHjxOnNLsop_t2oHBXaUApDirp-5/exec?bridge=1&contact=2';
+  const bridgeUrl='https://script.google.com/macros/s/AKfycbw0lIGU91iDmgf_BqEfztPeIk4HDM6TRT4flhDeAHjxOnNLsop_t2oHBXaUApDirp-5/exec?bridge=1&report=3';
 
   function connectRelay() {
     return new Promise((resolve,reject)=>{
@@ -436,42 +517,16 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
     }));
   }
 
-  function blocks(host) {
-    const content=[];
-    const cellText=element=>{
-      const copy=element.cloneNode(true);
-      copy.querySelectorAll('br').forEach(br=>br.replaceWith('\n'));
-      return copy.textContent.replace(/\n{3,}/g,'\n\n').trim();
-    };
-    function walk(elements) {
-      for (const element of elements) {
-        if (element.matches('.cover,.rfoot')) continue;
-        if (element.matches('section')) {walk(element.children); continue;}
-        if (element.matches('table')) {
-          const rows=[...element.rows].map(row=>[...row.cells].map(cellText));
-          if (rows.length) content.push(['table',rows]);
-          continue;
-        }
-        const value=cellText(element);
-        if (value) content.push([element.matches('h2')?'heading':element.matches('h3')?'subheading':'text',value]);
-      }
-    }
-    walk(host.children);
-    return content;
-  }
-
   function open(kind) {
     action=kind;
     mode=activeMode==='design'?'Customized':'Standard';
     body='';
     if (kind!=='book') {
-      report();
-      const host=$('report');
-      if (!host.children.length || !totals().rows) {
+      if (!totals().rows) {
         $('actionMsg').textContent=mode==='Customized'?'Generate your current customized learning plan first.':'Select at least one learning program first.';
         return;
       }
-      const content=blocks(host);
+      const content=window.ealReportContent();
       if (content.length<3) return;
       body=JSON.stringify(content);
     }
