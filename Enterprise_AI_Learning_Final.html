@@ -302,29 +302,47 @@ host.addEventListener('change',e=>{if($('explore').dataset.programsUnlocked!=='t
 host.addEventListener('click',e=>{if($('explore').dataset.programsUnlocked!=='true')return;const b=e.target.closest('[data-cohort-step]');if(!b)return;const el=b.parentElement.querySelector('[data-cohort-count]');el.value=Math.max(0,Math.min(+el.max,(+el.value||0)+Number(b.dataset.cohortStep)));el.dispatchEvent(new Event('change',{bubbles:true}));});
 const previous=renderCourses;renderCourses=function(){previous();sizeList();};const summary=renderSummary;renderSummary=function(){summary();syncCounts();};window.addEventListener('resize',sizeList);sizeList();
 })();</script><script>(()=>{const grid=document.querySelector('#explore .explore-grid'),left=grid.querySelector('.pathways'),right=grid.querySelector('.catalogue');let queued=false;function align(){queued=false;if(!grid.getBoundingClientRect().width||innerWidth<=720){left.style.minHeight='';return;}const panel=right.querySelector('.category-content:not([hidden])');let extra=0;if(panel){const board=panel.parentElement;extra=panel.getBoundingClientRect().height+(parseFloat(getComputedStyle(board).rowGap)||0);}const seats=right.querySelector('#exploreSeatDetails');if(seats?.open&&!seats.hidden){const head=seats.querySelector('summary');const detailBody=seats.querySelector('#exploreSeats');if(head&&detailBody){extra+=seats.getBoundingClientRect().height-head.getBoundingClientRect().height;}}const target=Math.max(0,Math.round(right.getBoundingClientRect().height-extra));if(left.style.minHeight!==target+'px')left.style.minHeight=target+'px';}function queue(){if(!queued){queued=true;requestAnimationFrame(align);}}new ResizeObserver(queue).observe(right);new ResizeObserver(queue).observe(grid);window.addEventListener('resize',queue);queue();})();</script><style>
-#ealRequest{width:min(440px,calc(100% - 32px));border:1px solid #d4e5e2;border-radius:16px;padding:24px;color:inherit}
-#ealRequest::backdrop{background:#122b3b88}
-#ealRequest label:not(.eal-consent){display:block;margin:12px 0}
-#ealRequest label:not(.eal-consent) input{display:block;width:100%;margin-top:4px;box-sizing:border-box}
-#ealRequest .eal-consent{display:flex;align-items:flex-start;gap:8px;margin:14px 0}
-#ealRequest .eal-consent input{width:auto}
-#ealRequest .eal-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#ealRequest{width:min(790px,calc(100% - 24px));max-height:calc(100dvh - 24px);border:1px solid #c5d4e9;border-radius:14px;padding:clamp(14px,3vw,26px);color:#122646;background:#fff;box-shadow:0 18px 70px #12264645}
+#ealRequest::backdrop{background:#12264688}
+#ealRequest h2{color:#122646;font-size:clamp(22px,4vw,32px);margin:0 0 12px;line-height:1.16}
+#ealRequest .eal-intro{color:#526786;margin:0 0 22px}
+#ealRequest .eal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+#ealRequest .eal-phone{display:grid;grid-template-columns:minmax(105px,2fr) minmax(0,3.5fr);gap:9px}
+#ealRequest label{font-size:15px;font-weight:400;display:block}
+#ealRequest label:not(.eal-consent) :is(input,select){display:block;width:100%;height:44px;margin-top:4px;padding:8px 12px;border:1px solid #a8bfe3;border-radius:8px;background:white;color:#122646}
+#ealRequest :is(input,select,button):focus-visible{outline:2px solid #146cf0;outline-offset:2px}
+#ealRequest .eal-consent{display:flex;align-items:flex-start;gap:12px;margin:18px 0;line-height:1.45}
+#ealRequest .eal-consent input{width:17px;height:17px;flex:none;margin:2px 0 0;accent-color:#126bf0}
+#ealRequest .eal-buttons{display:flex;gap:12px;margin-top:14px}
+#ealRequest .eal-buttons button{min-height:44px;border:0;border-radius:9px;padding:8px 16px}
+#ealRequest #ealSubmit{flex:1;color:white;background:#0b68ef}
+#ealRequest #ealCancel{background:#e5edfa;color:#183a70}
+#ealRequestStatus:empty{display:none}
 #ealRequest [hidden]{display:none !important}
+@media(max-width:560px){#ealRequest .eal-fields{grid-template-columns:minmax(0,1fr);gap:12px}}
 </style>
-<dialog id="ealRequest" aria-labelledby="ealTitle">
+<dialog id="ealRequest" aria-labelledby="ealTitle" aria-describedby="ealIntro">
  <form id="ealRequestForm">
   <h2 id="ealTitle"></h2>
-  <div id="ealContactFields">
-   <label>Name<input name="name" autocomplete="name" required maxlength="120"></label>
-   <label>Organization<input name="organization" autocomplete="organization" required maxlength="180"></label>
-   <label>Business email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
-   <div hidden aria-hidden="true"><input name="trap" tabindex="-1" autocomplete="off"></div>
-   <label class="eal-consent"><input name="consent" type="checkbox" required> I agree to store my contact details and learning plan to fulfill this request.</label>
+  <p class="eal-intro" id="ealIntro">Enter your company and contact details to continue.</p>
+  <div class="eal-fields">
+   <label>Name *<input name="name" autocomplete="name" required maxlength="120"></label>
+   <label>Designation *<input name="designation" autocomplete="organization-title" required maxlength="120"></label>
+   <label>Organization *<input name="organization" autocomplete="organization" required maxlength="180"></label>
+   <div class="eal-phone">
+    <label>Country code *<select name="countryCode" autocomplete="tel-country-code" required><option value="">Code</option></select></label>
+    <label>Phone number *<input name="phone" type="tel" autocomplete="tel-national" required maxlength="24"></label>
+   </div>
+   <label>Business email *<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+   <label>Company website *<input name="website" type="text" inputmode="url" autocomplete="url" required maxlength="250"></label>
   </div>
+  <div hidden aria-hidden="true"><input name="trap" tabindex="-1" autocomplete="off"></div>
+  <label class="eal-consent"><input name="consent" type="checkbox" required> I agree to share my contact details and selected AI learning requirements with the adviser and store them in the private prospect register for this request.</label>
+  <label class="eal-consent" id="ealReview"><input name="reviewed" type="checkbox"> I’ve reviewed my selected learning requirements and want to use them for this plan.</label>
   <p id="ealRequestStatus" role="status"></p>
   <div class="eal-buttons">
-   <button class="primary" id="ealSubmit" type="submit">Continue</button>
    <button class="secondary" id="ealCancel" type="button">Cancel</button>
+   <button class="primary" id="ealSubmit" type="submit">Continue</button>
   </div>
   <a id="ealBookingLink" target="_blank" rel="noopener noreferrer" hidden>Open strategy call booking</a>
  </form>
@@ -340,10 +358,18 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
   const booking=$('ealBookingLink');
   let action, mode, body, busy=false;
 
+  const regions=new Intl.DisplayNames(['en'],{type:'region'});
+  const dialGroups='US CA AG AI AS BB BM BS DM DO GD GU JM KN KY LC MP MS PR SX TC TT VC VG VI:1|RU KZ:7|EG:20|ZA:27|GR:30|NL:31|BE:32|FR:33|ES:34|HU:36|IT VA:39|RO:40|CH:41|AT:43|GB GG IM JE:44|DK:45|SE:46|NO SJ:47|PL:48|DE:49|PE:51|MX:52|CU:53|AR:54|BR:55|CL:56|CO:57|VE:58|MY:60|AU CC CX:61|ID:62|PH:63|NZ:64|SG:65|TH:66|JP:81|KR:82|VN:84|CN:86|TR:90|IN:91|PK:92|AF:93|LK:94|MM:95|IR:98|SS:211|MA EH:212|DZ:213|TN:216|LY:218|GM:220|SN:221|MR:222|ML:223|GN:224|CI:225|BF:226|NE:227|TG:228|BJ:229|MU:230|LR:231|SL:232|GH:233|NG:234|TD:235|CF:236|CM:237|CV:238|ST:239|GQ:240|GA:241|CG:242|CD:243|AO:244|GW:245|IO:246|AC:247|SC:248|SD:249|RW:250|ET:251|SO:252|DJ:253|KE:254|TZ:255|UG:256|BI:257|MZ:258|ZM:260|MG:261|RE YT:262|ZW:263|NA:264|MW:265|LS:266|BW:267|SZ:268|KM:269|SH:290|ER:291|AW:297|FO:298|GL:299|GI:350|PT:351|LU:352|IE:353|IS:354|AL:355|MT:356|CY:357|FI AX:358|BG:359|LT:370|LV:371|EE:372|MD:373|AM:374|BY:375|AD:376|MC:377|SM:378|UA:380|RS:381|ME:382|XK:383|HR:385|SI:386|BA:387|MK:389|CZ:420|SK:421|LI:423|FK:500|BZ:501|GT:502|SV:503|HN:504|NI:505|CR:506|PA:507|PM:508|HT:509|GP BL MF:590|BO:591|GY:592|EC:593|GF:594|PY:595|MQ:596|SR:597|UY:598|CW BQ:599|TL:670|NF:672|BN:673|NR:674|PG:675|TO:676|SB:677|VU:678|FJ:679|PW:680|WF:681|CK:682|NU:683|WS:685|KI:686|NC:687|TV:688|PF:689|TK:690|FM:691|MH:692|KP:850|HK:852|MO:853|KH:855|LA:856|BD:880|TW:886|MV:960|LB:961|JO:962|SY:963|IQ:964|KW:965|SA:966|YE:967|OM:968|PS:970|AE:971|IL:972|BH:973|QA:974|BT:975|MN:976|NP:977|TJ:992|TM:993|AZ:994|GE:995|KG:996|UZ:998';
+  const countryOptions=dialGroups.split('|').flatMap(group=>{
+    const [codes,dial]=group.split(':');
+    return codes.split(' ').map(code=>({name:regions.of(code),dial:'+'+dial}));
+  }).sort((a,b)=>a.name.localeCompare(b.name));
+  for (const {name,dial} of countryOptions) fields.countryCode.add(new Option(name+' ('+dial+')',dial));
+
   let relay;
   let peer;
   let pending;
-  const bridgeUrl='https://script.google.com/macros/s/AKfycbw0lIGU91iDmgf_BqEfztPeIk4HDM6TRT4flhDeAHjxOnNLsop_t2oHBXaUApDirp-5/exec?bridge=1';
+  const bridgeUrl='https://script.google.com/macros/s/AKfycbw0lIGU91iDmgf_BqEfztPeIk4HDM6TRT4flhDeAHjxOnNLsop_t2oHBXaUApDirp-5/exec?bridge=1&contact=2';
 
   function connectRelay() {
     return new Promise((resolve,reject)=>{
@@ -451,11 +477,14 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
     }
     form.reset();
     fields.organization.value=scope.name||'';
+    fields.website.value=scope.website||'';
+    $('ealReview').hidden=kind==='book';
+    fields.reviewed.required=kind!=='book';
     booking.hidden=true;
     submit.hidden=false;
     submit.textContent=kind==='book'?'Continue to booking':kind==='download'?'Download PDF':'Send learning plan';
     status.textContent='';
-    $('ealTitle').textContent=$(kind).textContent;
+    $('ealTitle').textContent=kind==='book'?'Book a strategy call':kind==='download'?'Download your AI learning plan':'Email your AI learning plan';
     $('actionMsg').textContent='';
     dialog.showModal();
   }
@@ -502,7 +531,9 @@ const previous=renderCourses;renderCourses=function(){previous();sizeList();};co
     event.preventDefault();
     if (busy || !booking.hidden) return;
     const request={action,mode,body,name:fields.name.value,organization:fields.organization.value,
-      email:fields.email.value,consent:fields.consent.checked,trap:fields.trap.value};
+      designation:fields.designation.value,countryCode:fields.countryCode.value,phone:fields.phone.value,
+      website:fields.website.value,email:fields.email.value,consent:fields.consent.checked,
+      reviewed:fields.reviewed.checked,trap:fields.trap.value};
     setBusy(true);
     status.textContent='Processing your request…';
     submitRequest(request).then(complete,failed);
