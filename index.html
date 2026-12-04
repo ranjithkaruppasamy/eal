@@ -1192,4 +1192,13 @@ html[data-suite=EAL] body #workspace>.aside .eal-summary-card{flex:1 1 0!importa
 html[data-suite=EAL] body #workspace>.aside .eal-next-card{flex:none!important;}
 }
 
+@media screen{
+html[data-suite=EAL] body #workspace #home:not([hidden]){
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;
+}
+html[data-suite=EAL] body #workspace #home>.eal-disclaimer{
+ flex:0 0 auto!important;align-self:stretch!important;position:static!important;
+}
+}
+
 </style>
