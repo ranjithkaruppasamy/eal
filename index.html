@@ -1175,4 +1175,15 @@ html[data-suite=EAL] body :is(.eal-program-notice,main.shell>.footer){font-size:
 }
 }
 
+@media screen{
+html[data-suite=EAL] body #workspace #home:not([hidden]){
+ grid-template-rows:auto auto auto!important;align-content:start!important;
+}
+html[data-suite=EAL] body #workspace #home .learning-hero{
+ min-height:min-content!important;height:auto!important;grid-template-rows:auto!important;overflow:visible!important;flex:0 0 auto!important;
+}
+html[data-suite=EAL] body #workspace #home .eal-pathway-guide{flex:0 0 auto!important;min-height:min-content!important;}
+html[data-suite=EAL] body #workspace #home .eal-pathway-guide .path-flow{flex:0 0 auto!important;grid-template-rows:auto!important;}
+}
+
 </style>
