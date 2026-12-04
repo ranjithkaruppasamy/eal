@@ -1208,4 +1208,11 @@ html[data-suite] body :is(#lead,#eawLead) #earDialPanel>label{
 html[data-suite] body :is(#lead,#eawLead,#earConfirmation,#eawDirectResult) button{min-height:44px!important;}
 }
 
+@media screen{
+html[data-suite] body :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){
+ font-weight:400!important;letter-spacing:0!important;
+}
+html[data-suite] body :is(input,textarea)::placeholder{font-weight:400!important;letter-spacing:0!important;}
+}
+
 </style>
